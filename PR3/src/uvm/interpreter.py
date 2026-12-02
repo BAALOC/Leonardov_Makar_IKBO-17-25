@@ -42,5 +42,8 @@ class VirtualMachine:
             self.memory[self.registers[base] + offset] = (
                 self.registers[source]
             )
-        else:
-            raise MachineCodeError("MUL is unavailable in stage 3")
+        elif instruction.opcode is Opcode.MUL:
+            multiplier, pointer = operands
+            address = self.registers[pointer]
+            value = self.memory.get(address, 0)
+            self.memory[address] = value * self.registers[multiplier]

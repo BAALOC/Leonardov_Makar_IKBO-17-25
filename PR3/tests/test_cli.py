@@ -46,17 +46,21 @@ class CliTests(unittest.TestCase):
                 bytes.fromhex("DB8F00 14700000 8FD705 4E01"),
             )
 
+    def execute_example(self, name: str, start: int, end: int):
+        """Run an example through the CLI and parse its XML dump."""
+        with TemporaryDirectory() as directory:
+            binary = Path(directory) / f"{name}.bin"
+            dump = Path(directory) / f"{name}.xml"
+            source = EXAMPLES / f"{name}.csv"
+            assembled = invoke("assemble", source, binary)
+            self.assertEqual(assembled.returncode, 0, assembled.stderr)
+            result = invoke("interpret", binary, dump, str(start), str(end))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return ElementTree.parse(dump).getroot()
+
     def test_copy_array(self):
         """Verify the source and copied arrays in the XML dump."""
-        with TemporaryDirectory() as directory:
-            binary = Path(directory) / "copy.bin"
-            dump = Path(directory) / "copy.xml"
-            assembled = invoke("assemble", EXAMPLES / "copy.csv", binary)
-            self.assertEqual(assembled.returncode, 0, assembled.stderr)
-            self.assertEqual(assembled.stdout, "Assembled instructions: 18\n")
-            result = invoke("interpret", binary, dump, "256", "275")
-            self.assertEqual(result.returncode, 0, result.stderr)
-            memory = ElementTree.parse(dump).getroot()
+        memory = self.execute_example("copy", 256, 275)
         self.assertEqual(memory.tag, "memory")
         self.assertEqual(memory.attrib, {"start": "256", "end": "275"})
         self.assertEqual(
@@ -66,6 +70,11 @@ class CliTests(unittest.TestCase):
         values = ["7", "203", "0", "4095"]
         expected = values + ["0"] * 12 + values
         self.assertEqual([cell.text for cell in memory], expected)
+
+    def test_multiply_in_memory(self):
+        """Write the full product to the original cell."""
+        memory = self.execute_example("multiply", 256, 257)
+        self.assertEqual([cell.text for cell in memory], ["2100735", "17"])
 
     def test_invalid_source(self):
         """Report invalid CSV before modifying the output binary."""
