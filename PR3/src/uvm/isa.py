@@ -35,11 +35,15 @@ class Layout:
     fields: tuple[Field, ...]
 
 
-REGISTER_B = Field("B", 3, 3)
-REGISTER_C = Field("C", 6, 3)
+REGISTER_BITS = 3
+REGISTER_COUNT = 1 << REGISTER_BITS
+REGISTER_B = Field("B", 3, REGISTER_BITS)
+REGISTER_C = Field("C", 6, REGISTER_BITS)
 
 LAYOUTS = {
-    Opcode.LOAD: Layout(3, (Field("B", 3, 12), Field("C", 15, 3))),
+    Opcode.LOAD: Layout(
+        3, (Field("B", 3, 12), Field("C", 15, REGISTER_BITS))
+    ),
     Opcode.READ: Layout(4, (REGISTER_B, Field("C", 6, 26))),
     Opcode.WRITE: Layout(3, (REGISTER_B, REGISTER_C, Field("D", 9, 14))),
     Opcode.MUL: Layout(2, (REGISTER_B, REGISTER_C)),
