@@ -46,7 +46,9 @@ class CliTests(unittest.TestCase):
                 bytes.fromhex("DB8F00 14700000 8FD705 4E01"),
             )
 
-    def execute_example(self, name: str, start: int, end: int):
+    def execute_example(
+        self, name: str, start: int, end: int
+    ) -> ElementTree.Element:
         """Run an example through the CLI and parse its XML dump."""
         with TemporaryDirectory() as directory:
             binary = Path(directory) / f"{name}.bin"
@@ -75,6 +77,26 @@ class CliTests(unittest.TestCase):
         """Write the full product to the original cell."""
         memory = self.execute_example("multiply", 256, 257)
         self.assertEqual([cell.text for cell in memory], ["2100735", "17"])
+
+    def test_scale_vectors_in_place(self):
+        """Check all nine products at their original addresses."""
+        examples = {
+            "vector_sequential": (1, 2, 3, 4, 5, 6, 7, 8, 9),
+            "vector_with_zeros": (0, 12, 0, 45, 128, 255, 256, 512, 1024),
+            "vector_wide": (4095, 4094, 2048, 1023, 99, 3, 7, 224, 1),
+        }
+        for name, vector in examples.items():
+            with self.subTest(example=name):
+                memory = self.execute_example(name, 255, 265)
+                actual = {
+                    int(cell.attrib["address"]): int(cell.text)
+                    for cell in memory
+                }
+                expected = {
+                    address: value * 224
+                    for address, value in enumerate(vector, start=256)
+                }
+                self.assertEqual(actual, {255: 0, **expected, 265: 0})
 
     def test_invalid_source(self):
         """Report invalid CSV before modifying the output binary."""
